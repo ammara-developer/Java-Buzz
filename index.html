@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Buzz — Artisan Coffee Shop</title>
+  <meta name="description" content="Java Buzz is a modern artisan coffee shop offering premium single-origin coffees, seasonal drinks, fresh pastries, and online ordering in Karachi." />
+  <meta name="keywords" content="Java Buzz, coffee shop, artisan coffee, espresso, latte, cold brew, Karachi coffee, online coffee order, specialty coffee" />
+  <meta name="author" content="Java Buzz" />
+  <meta property="og:title" content="Java Buzz — Artisan Coffee Shop" />
+  <meta property="og:description" content="Premium artisan coffee, warm atmosphere, and online ordering." />
+  <meta property="og:type" content="website" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink:       #0D0906;
+      --espresso:  #1C1008;
+      --roast:     #2A1A0D;
+      --mahogany:  #6B3A2A;
+      --caramel:   #C07941;
+      --gold:      #D4A353;
+      --cream:     #F5ECD7;
+      --parchment: #FAF4E8;
+      --sage:      #4A6741;
+      --moss:      #2D4228;
+      --white:     #FFFFFF;
+      --font-display: 'Cormorant Garamond', serif;
+      --font-body:    'DM Sans', sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-body); background: var(--ink); color: var(--cream); overflow-x: hidden; cursor: none; }
+    img { display: block; width: 100%; object-fit: cover; }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: none; border: none; font-family: var(--font-body); }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--espresso); }
+    ::-webkit-scrollbar-thumb { background: var(--caramel); border-radius: 4px; }
+
+    /* Cursor */
+    #cur { position:fixed; top:0;left:0; width:10px;height:10px; background:var(--gold); border-radius:50%; pointer-events:none; z-index:99999; transform:translate(-50%,-50%); transition:width .3s,height .3s; mix-blend-mode:difference; }
+    #cur-r { position:fixed; top:0;left:0; width:38px;height:38px; border:1.5px solid rgba(212,163,83,.45); border-radius:50%; pointer-events:none; z-index:99998; transform:translate(-50%,-50%); transition:width .4s var(--ease),height .4s var(--ease); }
+
+    .container { max-width:1280px; margin:0 auto; padding:0 40px; }
+
+    /* Reveal */
+    .rev { opacity:0; transform:translateY(44px); transition:opacity .9s var(--ease),transform .9s var(--ease); }
+    .rev-l { opacity:0; transform:translateX(-56px); transition:opacity .9s var(--ease),transform .9s var(--ease); }
+    .rev-r { opacity:0; transform:translateX(56px); transition:opacity .9s var(--ease),transform .9s var(--ease); }
+    .in { opacity:1 !important; transform:none !important; }
+
+    .tag-line { font-size:.7rem; font-weight:600; letter-spacing:4px; text-transform:uppercase; color:var(--gold); opacity:.8; }
+    .disp { font-family:var(--font-display); font-weight:300; line-height:1.05; color:var(--white); }
+    .disp em { font-style:italic; color:var(--gold); }
+
+    /* ── NAVBAR ── */
+    #nav { position:fixed;top:0;left:0;right:0;z-index:1000; transition:background .5s,box-shadow .5s; }
+    #nav.sol { background:rgba(13,9,6,.96); backdrop-filter:blur(20px); box-shadow:0 1px 0 rgba(255,255,255,.06); }
+    .ni { max-width:1280px;margin:0 auto;padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:74px; }
+    .logo { font-family:var(--font-display);font-size:1.65rem;font-weight:600;color:var(--white);display:flex;align-items:center;gap:10px; }
+    .logo svg { width:26px;height:26px;color:var(--gold); }
+    .nl { display:flex;gap:38px;align-items:center; }
+    .nl a { font-size:.78rem;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:rgba(245,236,215,.55);position:relative;transition:color .3s; }
+    .nl a::after { content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:right;transition:transform .4s var(--ease); }
+    .nl a:hover { color:var(--cream); }
+    .nl a:hover::after { transform:scaleX(1);transform-origin:left; }
+    .ncta { padding:10px 26px;border:1px solid var(--gold);border-radius:50px;font-size:.75rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);transition:background .3s,color .3s; }
+    .ncta:hover { background:var(--gold);color:var(--ink); }
+    .ncta::after { display:none !important; }
+    .ham { display:none;flex-direction:column;gap:5px;background:none;padding:6px; }
+    .ham span { display:block;width:22px;height:1.5px;background:var(--cream);border-radius:1px;transition:.35s var(--ease); }
+    .ham.o span:nth-child(1){ transform:translateY(6.5px) rotate(45deg); }
+    .ham.o span:nth-child(2){ opacity:0; }
+    .ham.o span:nth-child(3){ transform:translateY(-6.5px) rotate(-45deg); }
+    .mob { display:none;flex-direction:column;background:rgba(13,9,6,.98);backdrop-filter:blur(20px);padding:14px 40px 28px;border-top:1px solid rgba(255,255,255,.06); }
+    .mob a { padding:13px 0;font-size:1.05rem;font-weight:500;color:var(--cream);border-bottom:1px solid rgba(255,255,255,.06);transition:color .3s,padding-left .3s; }
+    .mob a:hover { color:var(--gold);padding-left:8px; }
+    .mob.o { display:flex; }
+
+    /* ── HERO ── */
+    #hero { min-height:100vh;position:relative;display:flex;align-items:center;overflow:hidden; }
+    .hbg { position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1800&q=90');background-size:cover;background-position:center;transform:scale(1.08);animation:hzoom 12s var(--ease) forwards; }
+    @keyframes hzoom { to { transform:scale(1); } }
+    .hov { position:absolute;inset:0;background:linear-gradient(105deg,rgba(13,9,6,.95) 0%,rgba(13,9,6,.72) 52%,rgba(13,9,6,.25) 100%); }
+    .hgrain { position:absolute;inset:0;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none; }
+    .hc { position:relative;z-index:2;max-width:660px;padding:144px 0 100px; }
+    .hbrow { display:flex;align-items:center;gap:14px;margin-bottom:28px;opacity:0;animation:fup 1s .3s var(--ease) forwards; }
+    .hbrow .hl { width:38px;height:1px;background:var(--gold); }
+    .hh1 { font-family:var(--font-display);font-size:clamp(3.4rem,7vw,6.4rem);font-weight:300;line-height:1.03;color:var(--white);letter-spacing:-1px;margin-bottom:26px;opacity:0;animation:fup 1s .5s var(--ease) forwards; }
+    .hh1 em { color:var(--gold);font-style:italic; }
+    .hh1 strong { font-weight:600; }
+    .hsub { font-size:.98rem;font-weight:300;color:rgba(245,236,215,.62);line-height:1.85;max-width:440px;margin-bottom:42px;opacity:0;animation:fup 1s .7s var(--ease) forwards; }
+    .hact { display:flex;gap:16px;flex-wrap:wrap;opacity:0;animation:fup 1s .9s var(--ease) forwards; }
+    .bfill { padding:15px 36px;border-radius:50px;background:var(--gold);color:var(--ink);font-size:.78rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:inline-flex;align-items:center;gap:10px;transition:background .3s,transform .3s,box-shadow .3s; }
+    .bfill svg { width:17px;height:17px; }
+    .bfill:hover { background:var(--caramel);transform:translateY(-3px);box-shadow:0 14px 40px rgba(212,163,83,.35); }
+    .bghost { padding:15px 36px;border-radius:50px;border:1px solid rgba(245,236,215,.28);color:var(--cream);font-size:.78rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;display:inline-flex;align-items:center;gap:10px;transition:border-color .3s,background .3s,transform .3s; }
+    .bghost svg { width:17px;height:17px; }
+    .bghost:hover { border-color:var(--cream);background:rgba(245,236,215,.06);transform:translateY(-3px); }
+    /* Hero side gallery */
+    .hgall { position:absolute;right:max(40px,calc((100vw - 1280px)/2 + 40px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;z-index:2;opacity:0;animation:fl 1.2s 1s var(--ease) forwards; }
+    @keyframes fl { from{opacity:0;transform:translateY(-50%) translateX(40px)} to{opacity:1;transform:translateY(-50%) translateX(0)} }
+    .hgc { border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6); }
+    .hgc:nth-child(1){ width:210px;height:146px; }
+    .hgc:nth-child(2){ width:170px;height:122px;margin-left:30px; }
+    .hgc img { height:100%;transition:transform .6s var(--ease); }
+    .hgc:hover img { transform:scale(1.08); }
+    /* Scroll hint */
+    .sdown { position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(245,236,215,.35);font-size:.65rem;letter-spacing:2px;text-transform:uppercase;z-index:2;opacity:0;animation:fup 1s 1.4s var(--ease) forwards; }
+    .sline { width:1px;height:46px;background:linear-gradient(to bottom,var(--gold),transparent);animation:sl 2s ease infinite; }
+    @keyframes sl { 0%,100%{transform:scaleY(1);opacity:1} 50%{transform:scaleY(.4);opacity:.4} }
+    @keyframes fup { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Stats */
+    .sbar { background:var(--roast);border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06); }
+    .sin { max-width:1280px;margin:0 auto;padding:0 40px;display:grid;grid-template-columns:repeat(4,1fr); }
+    .si { padding:30px 0;display:flex;flex-direction:column;align-items:center;gap:4px;border-right:1px solid rgba(255,255,255,.06);text-align:center; }
+    .si:last-child { border-right:none; }
+    .sn { font-family:var(--font-display);font-size:2.6rem;font-weight:300;color:var(--gold);line-height:1; }
+    .sl { font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:rgba(245,236,215,.4); }
+
+    /* Marquee */
+    .mwrap { overflow:hidden;background:var(--espresso);padding:17px 0;border-bottom:1px solid rgba(255,255,255,.04); }
+    .mtrack { display:flex;gap:0;white-space:nowrap;animation:mq 26s linear infinite; }
+    .mitem { display:inline-flex;align-items:center;gap:22px;font-size:.7rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(245,236,215,.3);padding-right:56px;flex-shrink:0; }
+    .mdot { width:4px;height:4px;border-radius:50%;background:var(--gold);opacity:.5; }
+    @keyframes mq { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+    /* ── ABOUT ── */
+    #about { padding:116px 0;position:relative; }
+    .ag { display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center; }
+    .aimgs { position:relative;height:540px; }
+    .aim { position:absolute;top:0;left:0;width:74%;height:80%;border-radius:20px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.6); }
+    .aim img { height:100%; }
+    .ais { position:absolute;bottom:0;right:0;width:50%;height:50%;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5);border:4px solid var(--ink); }
+    .ais img { height:100%; }
+    .ab-badge { position:absolute;top:50%;left:55%;transform:translate(-50%,-50%);width:104px;height:104px;background:var(--gold);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 32px rgba(212,163,83,.4);z-index:3;text-align:center; }
+    .ab-badge .big { font-family:var(--font-display);font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1; }
+    .ab-badge .sm { font-size:.56rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--roast); }
+    .at .tag-line { margin-bottom:14px; }
+    .at .disp { font-size:clamp(2.4rem,4vw,3.4rem);margin-bottom:22px; }
+    .at p { font-size:.93rem;font-weight:300;line-height:1.9;color:rgba(245,236,215,.6);margin-bottom:18px; }
+    .avals { display:flex;gap:28px;margin-top:34px; }
+    .av { display:flex;flex-direction:column;gap:6px; }
+    .av-ico { width:42px;height:42px;border:1px solid rgba(212,163,83,.25);border-radius:12px;display:flex;align-items:center;justify-content:center; }
+    .av-ico svg { width:20px;height:20px;color:var(--gold); }
+    .av-lbl { font-size:.75rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cream); }
+    .av-desc { font-size:.74rem;color:rgba(245,236,215,.4); }
+
+    /* ── MENU ── */
+    #menu { padding:116px 0;background:var(--espresso); }
+    .sh { text-align:center;margin-bottom:60px; }
+    .sh .disp { font-size:clamp(2.4rem,4.5vw,3.8rem);margin-top:10px; }
+    .tabs { display:flex;justify-content:center;gap:6px;margin-bottom:52px;flex-wrap:wrap; }
+    .tab { padding:10px 24px;border-radius:50px;font-size:.72rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(245,236,215,.4);border:1px solid rgba(255,255,255,.07);background:transparent;transition:all .3s var(--ease); }
+    .tab:hover { color:var(--cream);border-color:rgba(255,255,255,.2); }
+    .tab.a { background:var(--gold);color:var(--ink);border-color:var(--gold); }
+    .mgrid { display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px; }
+    .mc { border-radius:20px;overflow:hidden;background:var(--roast);border:1px solid rgba(255,255,255,.05);display:none;transition:transform .4s var(--ease),box-shadow .4s; }
+    .mc.sh2 { display:block;animation:cin .5s var(--ease) both; }
+    @keyframes cin { from{opacity:0;transform:translateY(22px) scale(.97)} to{opacity:1;transform:none} }
+    .mc:hover { transform:translateY(-8px);box-shadow:0 24px 60px rgba(0,0,0,.5); }
+    .mci { height:216px;position:relative;overflow:hidden; }
+    .mci img { height:100%;transition:transform .6s var(--ease); }
+    .mc:hover .mci img { transform:scale(1.1); }
+    .mbadge { position:absolute;top:13px;left:13px;padding:4px 12px;border-radius:50px;font-size:.62rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase; }
+    .bg { background:var(--gold);color:var(--ink); }
+    .bs { background:var(--sage);color:var(--white); }
+    .mb { padding:22px; }
+    .mb h3 { font-family:var(--font-display);font-size:1.35rem;font-weight:400;color:var(--white);margin-bottom:7px; }
+    .mb p { font-size:.82rem;color:rgba(245,236,215,.48);line-height:1.7;margin-bottom:16px; }
+    .mf { display:flex;align-items:center;justify-content:space-between; }
+    .mp { font-family:var(--font-display);font-size:1.45rem;font-weight:300;color:var(--gold); }
+    .ab { width:36px;height:36px;border-radius:50%;background:rgba(212,163,83,.12);color:var(--gold);display:flex;align-items:center;justify-content:center;border:1px solid rgba(212,163,83,.25);font-size:1.2rem;transition:all .3s var(--ease); }
+    .ab:hover { background:var(--gold);color:var(--ink);transform:rotate(90deg); }
+
+    /* ── ORDER ── */
+    #order { padding:116px 0;position:relative;overflow:hidden;background:var(--moss); }
+    .obgi { position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=1600&q=80');background-size:cover;background-position:center;opacity:.08; }
+    .og { display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start;position:relative;z-index:1; }
+    .oi .disp { font-size:clamp(2.4rem,3.5vw,3.4rem);margin:12px 0 22px; }
+    .oi p { font-size:.92rem;font-weight:300;line-height:1.9;color:rgba(245,236,215,.62);margin-bottom:34px; }
+    .pks { display:flex;flex-direction:column;gap:18px; }
+    .pk { display:flex;align-items:center;gap:16px; }
+    .pk-i { width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+    .pk-i svg { width:21px;height:21px;color:var(--gold); }
+    .pk-t strong { font-size:.85rem;font-weight:600;color:var(--white);display:block; }
+    .pk-t span { font-size:.76rem;color:rgba(245,236,215,.42); }
+    .ofb { background:var(--espresso);border:1px solid rgba(255,255,255,.07);border-radius:24px;padding:42px;box-shadow:0 40px 80px rgba(0,0,0,.4); }
+    .ofb h3 { font-family:var(--font-display);font-size:1.75rem;font-weight:400;color:var(--white);margin-bottom:30px; }
+    .fg { margin-bottom:18px; }
+    .fg label { display:block;font-size:.67rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(245,236,215,.38);margin-bottom:7px; }
+    .fg input,.fg select,.fg textarea { width:100%;padding:12px 17px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;color:var(--cream);font-family:var(--font-body);font-size:.9rem;transition:border-color .3s,background .3s; }
+    .fg input::placeholder,.fg textarea::placeholder { color:rgba(245,236,215,.22); }
+    .fg input:focus,.fg select:focus,.fg textarea:focus { outline:none;border-color:var(--gold);background:rgba(212,163,83,.05); }
+    .fg select option { background:var(--espresso);color:var(--cream); }
+    .fg textarea { resize:vertical;min-height:76px; }
+    .frow2 { display:grid;grid-template-columns:1fr 1fr;gap:15px; }
+    .sub { width:100%;padding:14px;background:var(--gold);color:var(--ink);border-radius:50px;font-size:.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .3s,transform .3s,box-shadow .3s; }
+    .sub svg { width:17px;height:17px; }
+    .sub:hover { background:var(--caramel);transform:translateY(-2px);box-shadow:0 12px 36px rgba(192,121,65,.4); }
+    #osuc { display:none;text-align:center;padding:20px 0; }
+    .si2 { margin:0 auto 14px;width:62px;height:62px;border-radius:50%;background:rgba(74,103,65,.18);border:2px solid var(--sage);display:flex;align-items:center;justify-content:center; }
+    .si2 svg { width:30px;height:30px;color:var(--sage); }
+    #osuc h4 { font-family:var(--font-display);font-size:1.55rem;color:var(--white);margin-bottom:9px; }
+    #osuc p { color:rgba(245,236,215,.52);font-size:.88rem; }
+
+    /* ── LOCATION ── */
+    #location { padding:116px 0; }
+    .lcg { display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start; }
+    #map { height:480px;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5); }
+    .ic { background:var(--roast);border-radius:16px;padding:20px 22px;display:flex;gap:16px;align-items:flex-start;border:1px solid rgba(255,255,255,.04);transition:transform .3s var(--ease),border-color .3s;margin-bottom:14px; }
+    .ic:hover { transform:translateX(6px);border-color:rgba(212,163,83,.18); }
+    .ic-i { width:40px;height:40px;border-radius:10px;background:rgba(212,163,83,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+    .ic-i svg { width:19px;height:19px;color:var(--gold); }
+    .ic h4 { font-size:.78rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--cream);margin-bottom:4px; }
+    .ic p { font-size:.82rem;color:rgba(245,236,215,.48);line-height:1.7; }
+    .dirc { background:linear-gradient(135deg,var(--moss),var(--sage));border-radius:16px;padding:22px;border:1px solid rgba(255,255,255,.1); }
+    .dirc h4 { font-family:var(--font-display);font-size:1.15rem;font-weight:400;color:var(--white);margin-bottom:12px; }
+    .dl { display:flex;flex-direction:column;gap:9px; }
+    .di { display:flex;gap:10px;align-items:flex-start;font-size:.81rem;color:rgba(255,255,255,.72);line-height:1.6; }
+    .da { color:var(--gold);font-size:.82rem;margin-top:1px;flex-shrink:0; }
+
+    /* ── BLOG ── */
+    #blog { padding:116px 0;background:var(--espresso); }
+    .bgrid { display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:26px; }
+    .bc { border-radius:20px;overflow:hidden;background:var(--roast);border:1px solid rgba(255,255,255,.05);transition:transform .4s var(--ease),box-shadow .4s; }
+    .bc:hover { transform:translateY(-8px);box-shadow:0 24px 60px rgba(0,0,0,.5); }
+    .bi { height:226px;position:relative;overflow:hidden; }
+    .bi img { height:100%;transition:transform .6s var(--ease); }
+    .bc:hover .bi img { transform:scale(1.08); }
+    .bcat { position:absolute;bottom:13px;left:13px;padding:5px 13px;border-radius:50px;background:rgba(13,9,6,.82);backdrop-filter:blur(8px);font-size:.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border:1px solid rgba(212,163,83,.28); }
+    .bb { padding:24px; }
+    .bm { display:flex;align-items:center;gap:9px;font-size:.72rem;color:rgba(245,236,215,.32);margin-bottom:9px; }
+    .bm strong { color:var(--caramel); }
+    .bsp { width:3px;height:3px;border-radius:50%;background:rgba(245,236,215,.18); }
+    .bb h3 { font-family:var(--font-display);font-size:1.2rem;font-weight:400;color:var(--white);line-height:1.4;margin-bottom:9px; }
+    .bb p { font-size:.81rem;color:rgba(245,236,215,.48);line-height:1.7;margin-bottom:18px; }
+    .bf { display:flex;align-items:center;justify-content:space-between; }
+    .rl { font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:6px;transition:gap .3s var(--ease); }
+    .rl svg { width:13px;height:13px;transition:transform .3s var(--ease); }
+    .bc:hover .rl { gap:10px; }
+    .bc:hover .rl svg { transform:translateX(4px); }
+    .sr { display:flex;gap:7px; }
+    .sb { width:29px;height:29px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;transition:all .3s;color:rgba(245,236,215,.35); }
+    .sb svg { width:13px;height:13px; }
+    .sb:hover { background:var(--gold);color:var(--ink);border-color:var(--gold); }
+    .btags { display:flex;gap:5px;flex-wrap:wrap;margin-top:12px; }
+    .btag { font-size:.66rem;padding:3px 9px;border-radius:50px;background:rgba(255,255,255,.04);color:rgba(245,236,215,.32); }
+
+    /* ── FOOTER ── */
+    footer { background:var(--ink);border-top:1px solid rgba(255,255,255,.05);padding:76px 0 0; }
+    .fg2 { display:grid;grid-template-columns:2.5fr 1fr 1fr 1fr;gap:44px;margin-bottom:56px; }
+    .fb .logo { font-size:1.75rem;margin-bottom:14px;color:var(--white); }
+    .fb p { font-size:.83rem;color:rgba(245,236,215,.38);line-height:1.8;margin-bottom:22px;max-width:270px; }
+    .fsoc { display:flex;gap:9px; }
+    .fs { width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;transition:all .3s;color:rgba(245,236,215,.45); }
+    .fs svg { width:16px;height:16px; }
+    .fs:hover { background:var(--gold);border-color:var(--gold);color:var(--ink);transform:translateY(-3px); }
+    .fc h5 { font-size:.68rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--cream);margin-bottom:18px; }
+    .fc ul { display:flex;flex-direction:column;gap:10px; }
+    .fc li a { font-size:.83rem;color:rgba(245,236,215,.38);transition:color .3s; }
+    .fc li a:hover { color:var(--gold); }
+    .fbar { border-top:1px solid rgba(255,255,255,.05);padding:22px 0;display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:rgba(245,236,215,.27); }
+    .fbar a { color:var(--caramel);transition:color .3s; }
+    .fbar a:hover { color:var(--gold); }
+
+    /* Scroll top */
+    #st { position:fixed;bottom:30px;right:30px;z-index:900;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(212,163,83,.3);opacity:0;pointer-events:none;transform:translateY(16px);transition:opacity .4s,transform .4s; }
+    #st.v { opacity:1;pointer-events:all;transform:translateY(0); }
+    #st:hover { background:var(--caramel); }
+    #st svg { width:19px;height:19px; }
+
+    /* Toast */
+    #toast { position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(72px);background:var(--roast);color:var(--cream);padding:12px 26px;border-radius:50px;font-size:.83rem;font-weight:500;border:1px solid rgba(212,163,83,.28);box-shadow:0 8px 40px rgba(0,0,0,.5);z-index:9999;transition:transform .4s var(--ease),opacity .4s;opacity:0; }
+    #toast.s { transform:translateX(-50%) translateY(0);opacity:1; }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:1100px){
+      .hgall,.hgall { display:none; }
+      .ag,.og,.lcg { grid-template-columns:1fr;gap:44px; }
+      .aimgs { height:360px; }
+      .fg2 { grid-template-columns:1fr 1fr; }
+      .sin { grid-template-columns:repeat(2,1fr); }
+      .si:nth-child(2){ border-right:none; }
+    }
+    @media(max-width:768px){
+      #nav { padding:0; }
+      .ni { padding:0 20px; }
+      .nl { display:none; }
+      .ham { display:flex; }
+      .hc { padding:116px 0 76px; }
+      .hh1 { font-size:2.9rem; }
+      .hact { flex-direction:column; }
+      .hact .bfill,.hact .bghost { justify-content:center;text-align:center; }
+      .aimgs { height:280px; }
+      .ofb { padding:26px 22px; }
+      .frow2 { grid-template-columns:1fr; }
+      .fg2 { grid-template-columns:1fr;gap:28px; }
+      .fbar { flex-direction:column;gap:6px;text-align:center; }
+      .bgrid,.mgrid { grid-template-columns:1fr; }
+      #map { height:310px; }
+      .avals { flex-direction:column;gap:18px; }
+      #st { bottom:18px;right:18px; }
+      .container { padding:0 18px; }
+    }
+    @media(max-width:480px){
+      .hh1 { font-size:2.3rem; }
+      .sin { grid-template-columns:repeat(2,1fr); }
+      .ab-badge { width:78px;height:78px; }
+      .ab-badge .big { font-size:1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-r"></div>
+
+<!-- NAVBAR -->
+<nav id="nav">
+  <div class="ni">
+    <a href="#hero" class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+        <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+      </svg>
+      Java Buzz
+    </a>
+    <ul class="nl">
+      <li><a href="#about">Story</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#blog">Journal</a></li>
+      <li><a href="#location">Visit</a></li>
+      <li><a href="#order" class="ncta">Order Now</a></li>
+    </ul>
+    <button class="ham" id="ham"><span></span><span></span><span></span></button>
+  </div>
+  <div class="mob" id="mob">
+    <a href="#about">Our Story</a><a href="#menu">Menu</a>
+    <a href="#blog">Journal</a><a href="#location">Visit Us</a><a href="#order">Order Now</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hbg"></div>
+  <div class="hov"></div>
+  <div class="hgrain"></div>
+  <div class="container">
+    <div class="hc">
+      <div class="hbrow"><div class="hl"></div><span class="tag-line">Specialty Coffee · Karachi</span></div>
+      <h1 class="hh1">Life is too short<br>for <em>ordinary</em><br><strong>coffee.</strong></h1>
+      <p class="hsub">Single-origin beans. Expert roasting. Brewed with the obsession it deserves — every single cup, every single day.</p>
+      <div class="hact">
+        <a href="#order" class="bfill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          Order Online
+        </a>
+        <a href="#menu" class="bghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          View Menu
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="hgall">
+    <div class="hgc"><img src="https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=500&q=85" alt="Espresso pour" /></div>
+    <div class="hgc"><img src="https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=500&q=85" alt="Cappuccino art" /></div>
+  </div>
+  <div class="sdown"><div class="sline"></div><span>Scroll</span></div>
+</section>
+
+<!-- STATS -->
+<div class="sbar">
+  <div class="sin">
+    <div class="si rev"><div class="sn">12<span style="font-size:1.3rem">+</span></div><div class="sl">Origins Sourced</div></div>
+    <div class="si rev" style="transition-delay:.1s"><div class="sn">500<span style="font-size:1.3rem">+</span></div><div class="sl">Happy Customers</div></div>
+    <div class="si rev" style="transition-delay:.2s"><div class="sn">4.9<span style="font-size:1.3rem">★</span></div><div class="sl">Average Rating</div></div>
+    <div class="si rev" style="transition-delay:.3s"><div class="sn">100<span style="font-size:1rem">%</span></div><div class="sl">Ethically Sourced</div></div>
+  </div>
+</div>
+
+<!-- MARQUEE -->
+<div class="mwrap">
+  <div class="mtrack">
+    <span class="mitem"><span class="mdot"></span>Single Origin Beans</span>
+    <span class="mitem"><span class="mdot"></span>Freshly Roasted Daily</span>
+    <span class="mitem"><span class="mdot"></span>Ethically Sourced</span>
+    <span class="mitem"><span class="mdot"></span>Online Ordering</span>
+    <span class="mitem"><span class="mdot"></span>Plant-Based Milks</span>
+    <span class="mitem"><span class="mdot"></span>Seasonal Specials</span>
+    <span class="mitem"><span class="mdot"></span>Award-Winning Roasts</span>
+    <span class="mitem"><span class="mdot"></span>Single Origin Beans</span>
+    <span class="mitem"><span class="mdot"></span>Freshly Roasted Daily</span>
+    <span class="mitem"><span class="mdot"></span>Ethically Sourced</span>
+    <span class="mitem"><span class="mdot"></span>Online Ordering</span>
+    <span class="mitem"><span class="mdot"></span>Plant-Based Milks</span>
+    <span class="mitem"><span class="mdot"></span>Seasonal Specials</span>
+    <span class="mitem"><span class="mdot"></span>Award-Winning Roasts</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="ag">
+      <div class="aimgs rev-l">
+        <div class="aim"><img src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800&q=85" alt="Coffee origin farm" /></div>
+        <div class="ais"><img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&q=85" alt="Barista crafting coffee" /></div>
+        <div class="ab-badge"><span class="big">18</span><span class="sm">Years of<br>Craft</span></div>
+      </div>
+      <div class="at rev-r">
+        <span class="tag-line">Our Philosophy</span>
+        <h2 class="disp" style="font-size:clamp(2.4rem,4vw,3.4rem);margin:12px 0 20px;">Coffee is an<br><em>art form.</em></h2>
+        <p>Every cup should tell a story — of the farmers who grew the beans, the roasters who coaxed out their flavour, and the baristas who craft each drink with precision and care.</p>
+        <p>At Java Buzz, we trace every bean from its origin to your cup. We partner directly with farms in Ethiopia, Colombia, and Guatemala to bring you coffee that's both extraordinary and ethical.</p>
+        <div class="avals">
+          <div class="av">
+            <div class="av-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></div>
+            <span class="av-lbl">Sustainable</span><span class="av-desc">Eco-first sourcing</span>
+          </div>
+          <div class="av">
+            <div class="av-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+            <span class="av-lbl">Award-Winning</span><span class="av-desc">Global recognition</span>
+          </div>
+          <div class="av">
+            <div class="av-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+            <span class="av-lbl">Passionate</span><span class="av-desc">Brewed with love</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section id="menu">
+  <div class="container">
+    <div class="sh rev">
+      <span class="tag-line">What We Brew</span>
+      <h2 class="disp" style="font-size:clamp(2.4rem,4.5vw,3.8rem);margin-top:10px;">Our <em>Signature</em> Menu</h2>
+    </div>
+    <div class="tabs">
+      <button class="tab a" data-c="all">All</button>
+      <button class="tab" data-c="espresso">Espresso</button>
+      <button class="tab" data-c="cold">Cold Drinks</button>
+      <button class="tab" data-c="seasonal">Seasonal</button>
+      <button class="tab" data-c="food">Food</button>
+    </div>
+    <div class="mgrid" id="mgrid"></div>
+  </div>
+</section>
+
+<!-- ORDER -->
+<section id="order">
+  <div class="obgi"></div>
+  <div class="container">
+    <div class="og">
+      <div class="oi rev-l">
+        <span class="tag-line">Skip the Queue</span>
+        <h2 class="disp" style="font-size:clamp(2.4rem,3.5vw,3.4rem);margin:12px 0 20px;">Order online,<br><em>pick up fresh.</em></h2>
+        <p>Place your order in moments and walk in to find your perfect cup waiting — hot, fresh, exactly how you like it.</p>
+        <div class="pks">
+          <div class="pk">
+            <div class="pk-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="pk-t"><strong>Ready in 10 minutes</strong><span>No waiting, no rushing</span></div>
+          </div>
+          <div class="pk">
+            <div class="pk-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+            <div class="pk-t"><strong>Pay online or at pickup</strong><span>All major cards accepted</span></div>
+          </div>
+          <div class="pk">
+            <div class="pk-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
+            <div class="pk-t"><strong>Loyalty rewards on every order</strong><span>Earn points towards free drinks</span></div>
+          </div>
+          <div class="pk">
+            <div class="pk-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+            <div class="pk-t"><strong>Full customisation</strong><span>Milk choice, size, extras</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ofb rev-r">
+        <h3>Place Your Order</h3>
+        <div id="fw">
+          <div class="frow2">
+            <div class="fg"><label>Your Name</label><input id="on" type="text" placeholder="e.g. Fatima Ali" /></div>
+            <div class="fg"><label>Phone Number</label><input id="op" type="tel" placeholder="03XX-XXXXXXX" /></div>
+          </div>
+          <div class="fg"><label>Select Drink</label>
+            <select id="od">
+              <option value="">— Choose your drink —</option>
+              <option>Classic Espresso — Rs. 350</option><option>Americano — Rs. 400</option>
+              <option>Latte — Rs. 550</option><option>Cappuccino — Rs. 520</option>
+              <option>Flat White — Rs. 580</option><option>Mocha — Rs. 600</option>
+              <option>Cold Brew — Rs. 600</option><option>Iced Latte — Rs. 620</option>
+              <option>Iced Matcha Latte — Rs. 680</option>
+              <option>Lavender Honey Latte — Rs. 700</option>
+              <option>Blood Orange Cold Brew — Rs. 720</option>
+            </select>
+          </div>
+          <div class="frow2">
+            <div class="fg"><label>Milk Choice</label><select id="om"><option>Whole Milk</option><option>Oat Milk (+Rs. 80)</option><option>Almond Milk (+Rs. 80)</option><option>Soy Milk (+Rs. 60)</option><option>No Milk</option></select></div>
+            <div class="fg"><label>Size</label><select id="os"><option>Small (8oz)</option><option selected>Medium (12oz)</option><option>Large (16oz) +Rs.100</option></select></div>
+          </div>
+          <div class="fg"><label>Special Instructions</label><textarea id="ot" placeholder="Extra shot, no sugar, extra hot…"></textarea></div>
+          <button class="sub" onclick="doOrder()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Confirm Order
+          </button>
+        </div>
+        <div id="osuc">
+          <div class="si2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <h4>Order Confirmed!</h4>
+          <p>Your coffee will be ready in about 10 minutes. See you soon!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOCATION -->
+<section id="location">
+  <div class="container">
+    <div class="sh rev" style="text-align:left;margin-bottom:44px;">
+      <span class="tag-line">Find Us</span>
+      <h2 class="disp" style="font-size:clamp(2.4rem,4vw,3.4rem);margin-top:10px;">We're right<br><em>around the corner.</em></h2>
+    </div>
+    <div class="lcg">
+      <div class="rev-l"><div id="map"></div></div>
+      <div class="rev-r">
+        <div class="ic">
+          <div class="ic-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <div><h4>Address</h4><p>Plot 14, Zamzama Commercial Lane 4<br>DHA Phase 5, Karachi, Pakistan</p></div>
+        </div>
+        <div class="ic">
+          <div class="ic-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div><h4>Opening Hours</h4><p>Mon – Fri: 7:00 AM – 10:00 PM<br>Saturday: 8:00 AM – 11:00 PM<br>Sunday: 9:00 AM – 9:00 PM</p></div>
+        </div>
+        <div class="ic">
+          <div class="ic-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+          <div><h4>Parking</h4><p>Free in Zamzama plaza (50+ spots). Street parking on main boulevard. Weekend valet at Rs. 100.</p></div>
+        </div>
+        <div class="ic">
+          <div class="ic-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l1.27-.9a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.02z"/></svg></div>
+          <div><h4>Contact</h4><p>Phone: 0321-5282899<br>Email: hello@javabuzz.pk<br>WhatsApp: +92 321 528 2899</p></div>
+        </div>
+        <div class="dirc">
+          <h4>How to Get Here</h4>
+          <div class="dl">
+            <div class="di"><span class="da">→</span><span>From Clifton: Take Khayaban-e-Ittehad towards Zamzama — 12 min</span></div>
+            <div class="di"><span class="da">→</span><span>From Saddar: University Road → Gizri → DHA Phase 5 — 20 min</span></div>
+            <div class="di"><span class="da">→</span><span>From Airport: Shahrah-e-Faisal → DHA entrance — 18 min</span></div>
+            <div class="di"><span class="da">→</span><span>By Careem/Uber: Search "Zamzama Commercial Lane 4, DHA Phase 5"</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BLOG -->
+<section id="blog">
+  <div class="container">
+    <div class="sh rev">
+      <span class="tag-line">Fresh from the Grind</span>
+      <h2 class="disp" style="font-size:clamp(2.4rem,4.5vw,3.8rem);margin-top:10px;">The Java Buzz <em>Journal</em></h2>
+    </div>
+    <div class="bgrid" id="bgrid"><p style="color:rgba(245,236,215,.3);padding:40px;grid-column:1/-1;text-align:center">Loading stories…</p></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="fg2">
+      <div class="fb">
+        <div class="logo" style="color:var(--white);margin-bottom:14px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px;color:var(--gold)"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          Java Buzz
+        </div>
+        <p>Artisan coffee crafted with love, obsession, and deep respect for the farmers who make it all possible.</p>
+        <div class="fsoc">
+          <a href="#" class="fs" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
+          <a href="#" class="fs" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+          <a href="#" class="fs" aria-label="Twitter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg></a>
+          <a href="#" class="fs" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg></a>
+        </div>
+      </div>
+      <div class="fc"><h5>Navigate</h5><ul><li><a href="#hero">Home</a></li><li><a href="#about">Our Story</a></li><li><a href="#menu">Menu</a></li><li><a href="#order">Order Online</a></li><li><a href="#location">Find Us</a></li><li><a href="#blog">Journal</a></li></ul></div>
+      <div class="fc"><h5>Menu</h5><ul><li><a href="#menu">Espresso Drinks</a></li><li><a href="#menu">Cold Brews</a></li><li><a href="#menu">Seasonal Specials</a></li><li><a href="#menu">Food & Pastries</a></li><li><a href="#menu">Whole Bean Bags</a></li></ul></div>
+      <div class="fc"><h5>Info</h5><ul><li><a href="sitemap.xml">Sitemap</a></li><li><a href="robots.txt">Robots.txt</a></li><li><a href="#">Privacy Policy</a></li><li><a href="#">Allergen Info</a></li><li><a href="#">Careers</a></li></ul></div>
+    </div>
+    <div class="fbar">
+      <p>© 2026 Java Buzz Coffee Shop. All rights reserved.</p>
+      <p>Crafted with care in <a href="#">Karachi, Pakistan</a></p>
+    </div>
+  </div>
+</footer>
+
+<button id="st" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ── CURSOR ── */
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function l(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(l);})();
+document.querySelectorAll('a,button,.mc,.bc,.hgc,.ic').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.width='22px';cur.style.height='22px';curR.style.width='56px';curR.style.height='56px';});
+  el.addEventListener('mouseleave',()=>{cur.style.width='10px';cur.style.height='10px';curR.style.width='38px';curR.style.height='38px';});
+});
+
+/* ── REVEAL ── */
+const ro=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});},{threshold:.1});
+document.querySelectorAll('.rev,.rev-l,.rev-r').forEach(el=>ro.observe(el));
+
+/* ── NAVBAR ── */
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('sol',scrollY>60);
+  document.getElementById('st').classList.toggle('v',scrollY>400);
+});
+
+/* Hamburger */
+const ham=document.getElementById('ham'),mob=document.getElementById('mob');
+ham.addEventListener('click',()=>{ham.classList.toggle('o');mob.classList.toggle('o');});
+mob.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ham.classList.remove('o');mob.classList.remove('o');}));
+
+/* ── MENU ── */
+const menu=[
+  {c:'espresso',n:'Classic Espresso',d:'Pure double shot of our signature blend. Rich crema, volcanic depth.',p:'Rs. 350',b:'Bestseller',bt:'bg',img:'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600&q=85'},
+  {c:'espresso',n:'Americano',d:'Espresso diluted with hot water — long, smooth, deeply satisfying.',p:'Rs. 400',b:'',bt:'',img:'https://images.unsplash.com/photo-1551030173-122aabc4489c?w=600&q=85'},
+  {c:'espresso',n:'Cappuccino',d:'Equal espresso, steamed milk and thick silk foam. A classic perfected.',p:'Rs. 520',b:'',bt:'',img:'https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=600&q=85'},
+  {c:'espresso',n:'Flat White',d:'Micro-foamed milk poured over double ristretto. Velvety and strong.',p:'Rs. 580',b:'Staff Pick',bt:'bs',img:'https://images.unsplash.com/photo-1577968897966-3d4325b36b61?w=600&q=85'},
+  {c:'espresso',n:'Latte',d:'Espresso with steamed milk and a whisper of microfoam.',p:'Rs. 550',b:'',bt:'',img:'https://images.unsplash.com/photo-1504630083234-14187a9df0f5?w=600&q=85'},
+  {c:'espresso',n:'Mocha',d:'Double espresso, rich chocolate, steamed milk, whipped cream.',p:'Rs. 600',b:'',bt:'',img:'https://images.unsplash.com/photo-1572286258217-215cf8e8f7b8?w=600&q=85'},
+  {c:'cold',n:'Cold Brew',d:'Steeped for 18 hours. Impossibly smooth with natural sweetness.',p:'Rs. 600',b:'Fan Fav',bt:'bg',img:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600&q=85'},
+  {c:'cold',n:'Iced Latte',d:'Chilled espresso over ice with your choice of milk.',p:'Rs. 620',b:'',bt:'',img:'https://images.unsplash.com/photo-1596952954288-16862d37405b?w=600&q=85'},
+  {c:'cold',n:'Iced Matcha Latte',d:'Ceremonial grade matcha, oat milk and honey over ice.',p:'Rs. 680',b:'Trending',bt:'bs',img:'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=600&q=85'},
+  {c:'cold',n:'Cold Brew Tonic',d:'Cold brew meets premium tonic — effervescent and citrusy.',p:'Rs. 650',b:'',bt:'',img:'https://images.unsplash.com/photo-1448043552756-e747b7a2b2b8?w=600&q=85'},
+  {c:'seasonal',n:'Lavender Honey Latte',d:'House-made lavender syrup, local honey, steamed oat milk, espresso.',p:'Rs. 700',b:'New',bt:'bs',img:'https://images.unsplash.com/photo-1627308595229-7830a5c18106?w=600&q=85'},
+  {c:'seasonal',n:'Blood Orange Cold Brew',d:'Signature cold brew with fresh blood orange juice and rosemary.',p:'Rs. 720',b:'New',bt:'bs',img:'https://images.unsplash.com/photo-1625591342274-013866180c07?w=600&q=85'},
+  {c:'seasonal',n:'Cardamom Rose Cappuccino',d:'Middle-Eastern inspired with house-made cardamom rose syrup.',p:'Rs. 680',b:'Limited',bt:'bg',img:'https://images.unsplash.com/photo-1539189915444-4a0d9095e787?w=600&q=85'},
+  {c:'food',n:'Butter Croissant',d:'Flaky, golden, freshly baked each morning.',p:'Rs. 350',b:'',bt:'',img:'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600&q=85'},
+  {c:'food',n:'Avocado Toast',d:'Sourdough, smashed avocado, poached egg, chilli flakes, microgreens.',p:'Rs. 750',b:'Brunch Hit',bt:'bs',img:'https://images.unsplash.com/photo-1541519227354-08fa5d50c820?w=600&q=85'},
+  {c:'food',n:'Chocolate Brownie',d:'Dense, fudgy walnut brownie made in-house daily.',p:'Rs. 300',b:'',bt:'',img:'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&q=85'},
+];
+function rMenu(cat){
+  const g=document.getElementById('mgrid'); g.innerHTML='';
+  (cat==='all'?menu:menu.filter(i=>i.c===cat)).forEach((it,i)=>{
+    const d=document.createElement('div'); d.className='mc sh2'; d.style.animationDelay=(i*.07)+'s';
+    d.innerHTML=`<div class="mci"><img src="${it.img}" alt="${it.n}" loading="lazy"/>${it.b?`<span class="mbadge ${it.bt}">${it.b}</span>`:''}</div><div class="mb"><h3>${it.n}</h3><p>${it.d}</p><div class="mf"><span class="mp">${it.p}</span><button class="ab" onclick="qadd('${it.n}','${it.p}')">+</button></div></div>`;
+    g.appendChild(d);
+  });
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('a')); b.classList.add('a'); rMenu(b.dataset.c);
+}));
+rMenu('all');
+
+function qadd(n,p){
+  const s=document.getElementById('od'),v=`${n} — ${p}`;
+  let found=false; for(let o of s.options){if(o.text===v){s.value=o.value;found=true;break;}}
+  if(!found){const o=new Option(v,v);s.add(o);s.value=v;}
+  toast(`"${n}" added to order`);
+  setTimeout(()=>document.getElementById('order').scrollIntoView({behavior:'smooth'}),700);
+}
+
+/* ── ORDER ── */
+function doOrder(){
+  const n=document.getElementById('on').value.trim(),p=document.getElementById('op').value.trim(),d=document.getElementById('od').value;
+  if(!n||!p||!d){toast('Please fill name, phone and select a drink.');return;}
+  document.getElementById('fw').style.display='none';
+  document.getElementById('osuc').style.display='block';
+  toast('Order placed! See you soon ☕');
+}
+
+/* ── MAP ── */
+const map=L.map('map',{zoomControl:false}).setView([24.8083,67.0411],15);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© <a href="https://www.openstreetmap.org/">OSM</a> © <a href="https://carto.com/">CARTO</a>',maxZoom:19
+}).addTo(map);
+L.control.zoom({position:'bottomright'}).addTo(map);
+const pin=L.divIcon({html:`<div style="width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#D4A353,#C07941);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 24px rgba(212,163,83,.5);border:2px solid rgba(255,255,255,.15)"><svg style="transform:rotate(45deg);width:20px;height:20px;color:#1C1008" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg></div>`,className:'',iconAnchor:[23,46],popupAnchor:[0,-50]});
+L.marker([24.8083,67.0411],{icon:pin}).addTo(map).bindPopup('<div style="font-family:DM Sans,sans-serif;padding:2px"><strong style="color:#1C1008">Java Buzz Coffee</strong><br><small style="color:#555">Zamzama, DHA Phase 5</small></div>').openPopup();
+
+/* ── BLOG ── */
+async function loadBlogs(){
+  const g=document.getElementById('bgrid');
+  try{
+    const r=await fetch('blogs.json'); if(!r.ok)throw 0;
+    const bl=await r.json(); g.innerHTML='';
+    bl.forEach((b,i)=>{
+      const su=encodeURIComponent(`https://javabuzz.com/blog/${b.id}`),st=encodeURIComponent(b.title);
+      const el=document.createElement('div'); el.className='bc rev'; el.style.transitionDelay=(i*.07)+'s';
+      el.innerHTML=`<div class="bi"><img src="${b.image}" alt="${b.title}" loading="lazy"/><span class="bcat">${b.category}</span></div><div class="bb"><div class="bm"><strong>${b.author}</strong><span class="bsp"></span><span>${b.date}</span></div><h3>${b.title}</h3><p>${b.excerpt}</p><div class="bf"><a href="#blog" class="rl">Read More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a><div class="sr"><a href="https://www.facebook.com/sharer/sharer.php?u=${su}" target="_blank" rel="noopener" class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a><a href="https://twitter.com/intent/tweet?url=${su}&text=${st}" target="_blank" rel="noopener" class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg></a><a href="https://wa.me/?text=${st}%20${su}" target="_blank" rel="noopener" class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></div></div><div class="btags">${b.tags.map(t=>`<span class="btag">#${t}</span>`).join('')}</div></div>`;
+      g.appendChild(el); ro.observe(el);
+    });
+  }catch(e){g.innerHTML='<p style="color:rgba(245,236,215,.3);padding:40px;grid-column:1/-1;text-align:center">blogs.json not found — place it in the same folder as index.html</p>';}
+}
+loadBlogs();
+
+/* ── TOAST ── */
+let _t; function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('s');clearTimeout(_t);_t=setTimeout(()=>t.classList.remove('s'),3200);}
+</script>
+</body>
+</html>
